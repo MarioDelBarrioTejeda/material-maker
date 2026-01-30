@@ -126,11 +126,22 @@ enum WinTabletDriver { WININK, WINTAB, DISABLED }
 func _enter_tree() -> void:
 	mm_globals.main_window = self
 
+func _is_using_wayland() -> bool:
+	var session_type = OS.get_environment("XDG_SESSION_TYPE")
+	var wayland_display = OS.get_environment("WAYLAND_DISPLAY")
+	return session_type == "wayland" or wayland_display != ""
+
 func _ready() -> void:
 	get_window().borderless = false
 	get_window().transparent = false
 	get_window().grab_focus()
-	get_window().gui_embed_subwindows = false
+	
+	# Workaround: Linux with Wayland/XWayland has issues with transient windows
+	# On other systems (Windows, macOS, native X11) it works fine with false
+	if OS.get_name() == "Linux" and _is_using_wayland():
+		get_window().gui_embed_subwindows = true
+	else:
+		get_window().gui_embed_subwindows = false
 
 	get_window().close_requested.connect(self.on_close_requested)
 
